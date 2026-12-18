@@ -24,6 +24,7 @@ const KEY_SPOTLIGHT_HOTKEY = "setting_hotkey_spotlight";
 const KEY_MAIN_HOTKEY = "setting_hotkey_main";
 const KEY_CLIPBOARD_HISTORY = "setting_clipboard_history";
 const KEY_CLIPBOARD_MAX = "setting_clipboard_max";
+const KEY_MEME_AUTO_CAPTURE = "setting_meme_auto_capture";
 const KEY_ALLOW_SHELL = "setting_allow_shell";
 const KEY_LOCALE = LOCALE_STORAGE_KEY;
 
@@ -40,6 +41,8 @@ export const settingsStore = reactive({
   mainHotkey: "Alt+Z",
   clipboardHistoryEnabled: true,
   clipboardHistoryMax: 100,
+  /** 自动把复制到剪贴板的图片收进表情包（默认关闭，只在用户显式开启后生效） */
+  memeAutoCapture: false,
   /** 允许工作流 run_shell 步骤执行命令（默认关闭） */
   allowShellExecution: false,
   loaded: false,
@@ -141,6 +144,8 @@ export async function loadSettings() {
         }
         const shell = await getMeta(db, KEY_ALLOW_SHELL);
         settingsStore.allowShellExecution = shell === "1";
+        const memeAuto = await getMeta(db, KEY_MEME_AUTO_CAPTURE);
+        settingsStore.memeAutoCapture = memeAuto === "1";
         const loc = await getMeta(db, KEY_LOCALE);
         if (loc === "en" || loc === "zh-CN") {
           settingsStore.locale = loc;
@@ -174,6 +179,8 @@ export async function loadSettings() {
       }
       settingsStore.allowShellExecution =
         localStorage.getItem(KEY_ALLOW_SHELL) === "1";
+      settingsStore.memeAutoCapture =
+        localStorage.getItem(KEY_MEME_AUTO_CAPTURE) === "1";
       const loc = localStorage.getItem(KEY_LOCALE);
       if (loc === "en" || loc === "zh-CN") {
         settingsStore.locale = loc;
@@ -181,7 +188,10 @@ export async function loadSettings() {
       }
     }
     settingsStore.loaded = true;
-    if (inTauri() && settingsStore.clipboardHistoryEnabled) {
+    if (
+      inTauri() &&
+      (settingsStore.clipboardHistoryEnabled || settingsStore.memeAutoCapture)
+    ) {
       startClipboardWatcher();
     }
   })();
@@ -267,15 +277,34 @@ export async function setMainHotkey(hotkey: string) {
   }
 }
 
+/** 文本历史与图片自动收藏共用同一个轮询器，任一开启就要保持运行 */
+function syncClipboardWatcher() {
+  if (settingsStore.clipboardHistoryEnabled || settingsStore.memeAutoCapture) {
+    startClipboardWatcher();
+  } else {
+    stopClipboardWatcher();
+  }
+}
+
 export async function setClipboardHistoryEnabled(enabled: boolean) {
   settingsStore.clipboardHistoryEnabled = enabled;
   if (inTauri()) {
     const db = await getDb();
     if (db) await setMeta(db, KEY_CLIPBOARD_HISTORY, enabled ? "1" : "0");
-    if (enabled) startClipboardWatcher();
-    else stopClipboardWatcher();
+    syncClipboardWatcher();
   } else {
     localStorage.setItem(KEY_CLIPBOARD_HISTORY, enabled ? "1" : "0");
+  }
+}
+
+export async function setMemeAutoCapture(enabled: boolean) {
+  settingsStore.memeAutoCapture = enabled;
+  if (inTauri()) {
+    const db = await getDb();
+    if (db) await setMeta(db, KEY_MEME_AUTO_CAPTURE, enabled ? "1" : "0");
+    syncClipboardWatcher();
+  } else {
+    localStorage.setItem(KEY_MEME_AUTO_CAPTURE, enabled ? "1" : "0");
   }
 }
 

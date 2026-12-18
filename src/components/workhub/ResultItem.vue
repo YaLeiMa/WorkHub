@@ -22,6 +22,8 @@ const props = withDefaults(
     swatchHex?: string;
     /** 符号/Emoji 大图标预览 */
     glyph?: string;
+    /** 缩略图预览（表情包等图片条目），优先于 swatch/glyph 渲染 */
+    thumbSrc?: string;
     /** 应用页字母图标 */
     iconLetter?: string;
     iconBg?: string;
@@ -76,7 +78,19 @@ const iconHint = computed(() => props.iconPath ?? props.subtitle ?? props.title)
       class="absolute left-0 top-2 bottom-2 w-[3px] rounded-r bg-primary"
     />
     <span
-      v-if="swatchHex"
+      v-if="thumbSrc"
+      class="flex size-7 shrink-0 items-center justify-center overflow-hidden rounded-[5px] border border-border bg-surface-hover shadow-sm"
+    >
+      <img
+        :src="thumbSrc"
+        alt=""
+        aria-hidden="true"
+        class="size-full object-cover"
+        draggable="false"
+      />
+    </span>
+    <span
+      v-else-if="swatchHex"
       class="size-7 shrink-0 rounded-[5px] border border-border shadow-sm"
       :style="{ backgroundColor: swatchHex }"
     />

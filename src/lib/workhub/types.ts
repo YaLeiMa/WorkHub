@@ -12,7 +12,8 @@ export type ItemKind =
   | "app"
   | "tool"
   | "workflow"
-  | "git_branch";
+  | "git_branch"
+  | "meme";
 
 export interface ClipboardEntry {
   id: string;
@@ -80,6 +81,30 @@ export interface LauncherApp {
   target: string;
   sortOrder: number;
   tags: string[];
+  updatedAt: number;
+}
+
+/** 表情包：原图存文件（应用数据目录 memes/），库里只放元数据 + 缩略图 data URL */
+export interface MemeEntry {
+  id: string;
+  title: string;
+  tags: string[];
+  /** 原图格式：png / jpg / gif / webp / bmp */
+  format: string;
+  width: number;
+  height: number;
+  bytes: number;
+  /** 内容指纹，用于去重 */
+  sha256: string;
+  /** 原图绝对路径 */
+  path: string;
+  /** 小尺寸缩略图（data URL），网格直接渲染，不走 IPC */
+  thumb: string;
+  sourceUrl?: string;
+  useCount: number;
+  lastUsedAt: number;
+  favorite: boolean;
+  createdAt: number;
   updatedAt: number;
 }
 

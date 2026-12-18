@@ -42,7 +42,11 @@ export type IconName =
 
   | "tool"
 
-  | "app";
+  | "app"
+
+  | "edit"
+
+  | "trash";
 
 
 
@@ -155,6 +159,24 @@ const PATHS: Record<IconName, string[]> = {
   tool: [
 
     "M14.7 6.3a4 4 0 0 0-5.4 5.2L4 16.8 7.2 20l5.3-5.3a4 4 0 0 0 5.2-5.4l-2.6 2.6-2.3-.3-.3-2.3z",
+
+  ],
+
+  edit: [
+
+    "M4 20h4L20 8l-4-4L4 16z",
+
+    "M14 6l4 4",
+
+  ],
+
+  trash: [
+
+    "M4 7h16",
+
+    "M9 7V4h6v3",
+
+    "M6 7l1 13h10l1-13",
 
   ],
 

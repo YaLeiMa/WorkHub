@@ -32,6 +32,7 @@ import {
   setDefaultWindow,
   setLocale,
   setMainHotkey,
+  setMemeAutoCapture,
   setSpotlightHotkey,
   settingsStore,
   type DefaultWindow,
@@ -82,6 +83,19 @@ async function onToggleClipboardHistory() {
       settingsStore.clipboardHistoryEnabled
         ? t("settings.toastClipboardOn")
         : t("settings.toastClipboardOff"),
+    );
+  } catch {
+    toast.error(t("settings.toastFailed"));
+  }
+}
+
+async function onToggleMemeAutoCapture() {
+  try {
+    await setMemeAutoCapture(!settingsStore.memeAutoCapture);
+    toast.success(
+      settingsStore.memeAutoCapture
+        ? t("settings.toastMemeAutoCaptureOn")
+        : t("settings.toastMemeAutoCaptureOff"),
     );
   } catch {
     toast.error(t("settings.toastFailed"));
@@ -458,6 +472,31 @@ async function onLocaleChange(locale: AppLocale) {
               </option>
             </WhSelect>
           </div>
+        </div>
+        <div class="flex items-start justify-between gap-6 px-4 py-3">
+          <div class="min-w-0">
+            <div class="text-body text-text">{{ t("settings.memeAutoCapture") }}</div>
+            <div class="mt-0.5 text-caption text-text-secondary">
+              {{ t("settings.memeAutoCaptureDesc") }}
+            </div>
+          </div>
+          <button
+            type="button"
+            class="relative h-7 w-12 shrink-0 rounded-full border transition-colors"
+            :class="
+              settingsStore.memeAutoCapture
+                ? 'border-primary bg-primary'
+                : 'border-border bg-surface-hover'
+            "
+            :disabled="!inTauri()"
+            :aria-pressed="settingsStore.memeAutoCapture"
+            @click="onToggleMemeAutoCapture"
+          >
+            <span
+              class="absolute top-0.5 size-6 rounded-full bg-white shadow transition-transform"
+              :class="settingsStore.memeAutoCapture ? 'left-[22px]' : 'left-0.5'"
+            />
+          </button>
         </div>
         <div class="flex items-start justify-between gap-6 px-4 py-3">
           <div class="min-w-0">

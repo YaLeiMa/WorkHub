@@ -136,5 +136,19 @@ Props：`title`、`action?`。Emits：`action`。插槽：默认插槽为卡片�
 ## Shell.vue
 
 应用外壳：TopBar(56) + 左侧导航(64) + 主区(唯一滚动) + StatusBar(32)。
-负责全局快捷键：`Ctrl+1~5` 切模块、`Ctrl+,` 设置、`Ctrl+Shift+K` 聚焦搜索。
-当前主区按 `lib/workhub/nav` 的 `currentPath` 切换页面（首页已实现，其余为「建设中」占位）。
+负责全局快捷键：`Ctrl+1~0` 切模块（1 首页 / 2 项目 / 3 片段 / 4 资源 / 5 应用 / 6 工具箱 / 7 剪贴板 / 8 表情包 / 9 自动化 / 0 设置）、`Ctrl+,` 设置、`Ctrl+Shift+K` 聚焦搜索。
+当前主区按 `lib/workhub/nav` 的 `currentPath` 切换页面（未建成的模块显示「建设中」占位）。
+
+## MemeGrid.vue
+
+表情包缩略图墙：`[缩略图] + 名称`，右上角悬浮收藏 / 编辑 / 删除按钮。
+网格列数由 CSS `auto-fill` 决定，方向键换行位置每次按键时用 `getComputedStyle` 反推，不写死列数（主窗口 900px，但没有 ResizeObserver）。
+
+| Prop | 类型 | 默认 | 含义 |
+| --- | --- | --- | --- |
+| `items` | `MemeEntry[]` | — | 表情条目（含 `thumb` data URL） |
+| `selectedIndex` | `number` | — | 键盘选中下标 |
+
+Emits：`select(index)`、`activate(index)`（单击/Enter 复制）、`edit(index)`、`toggleFavorite(index)`、`remove(index)`。
+
+暴露方法：`moveBy(dx, dy)`（返回新的选中下标，行首行尾不跨行回绕）、`rootEl()`（返回网格根节点，供 `scrollListSelection` 滚动选中项）。

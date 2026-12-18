@@ -11,6 +11,7 @@ export const SEARCH_PREFIX_MAP: Record<string, SearchGroupKey> = {
   "!": "app",
   "=": "tool",
   "*": "workflow",
+  "~": "meme",
   "^": "gitBranch",
 };
 

@@ -110,6 +110,8 @@ export function resolveItemIcon(
       return { mode: "glyph", name: "tool", tint: "#2BA471" };
     case "workflow":
       return { mode: "glyph", name: "command", tint: "#2BA471" };
+    case "meme":
+      return { mode: "glyph", name: "image", tint: "#D99100" };
     default:
       return { mode: "glyph", name: "file" };
   }

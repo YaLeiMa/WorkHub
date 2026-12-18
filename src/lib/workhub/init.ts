@@ -1,6 +1,7 @@
 import { loadApps, appsStore } from "./appsStore";
 import { loadWorkflows, workflowsStore } from "./workflowsStore";
 import { loadClipboardHistory, clipboardStore } from "./clipboardStore";
+import { loadMemes, memesStore } from "./memesStore";
 import { favoritesStore, loadFavorites } from "./favoritesStore";
 import { loadProjects, projectsStore } from "./projectsStore";
 import { loadRecents, recentStore } from "./recentStore";
@@ -18,6 +19,7 @@ export function initWorkhubData(): Promise<void> {
       await loadFavorites();
       await loadRecents();
       await loadClipboardHistory();
+      await loadMemes();
       await loadApps();
       await loadWorkflows();
       await initToolHost();
@@ -33,6 +35,7 @@ export async function reloadWorkhubData() {
   favoritesStore.loaded = false;
   recentStore.loaded = false;
   clipboardStore.loaded = false;
+  memesStore.loaded = false;
   appsStore.loaded = false;
   workflowsStore.loaded = false;
   await loadProjects();
@@ -40,6 +43,7 @@ export async function reloadWorkhubData() {
   await loadFavorites();
   await loadRecents();
   await loadClipboardHistory();
+  await loadMemes();
   await loadApps();
   await loadWorkflows();
 }

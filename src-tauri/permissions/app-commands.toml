@@ -72,3 +72,14 @@ commands.allow = ["workflow_shortcuts_reload"]
 identifier = "allow-db-checkpoint"
 description = "允许关机/退出前刷盘数据库"
 commands.allow = ["db_checkpoint"]
+
+[[permission]]
+identifier = "allow-meme-storage"
+description = "允许在应用数据目录内保存/删除表情图片并打开该目录"
+commands.allow = [
+    "meme_save",
+    "meme_import_file",
+    "meme_delete",
+    "meme_open_dir",
+    "meme_copy_image_to_clipboard",
+]

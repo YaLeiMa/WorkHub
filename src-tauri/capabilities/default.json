@@ -15,6 +15,11 @@
     "opener:allow-reveal-item-in-dir",
     "clipboard-manager:allow-write-text",
     "clipboard-manager:allow-read-text",
+    "clipboard-manager:allow-read-image",
+    "clipboard-manager:allow-write-image",
+    "core:image:allow-new",
+    "core:image:allow-rgba",
+    "core:image:allow-size",
     "sql:default",
     "sql:allow-load",
     "sql:allow-select",
@@ -50,6 +55,7 @@
     "allow-run-shell",
     "allow-workflow-shortcuts",
     "allow-db-checkpoint",
+    "allow-meme-storage",
     "updater:default",
     "process:default"
   ]

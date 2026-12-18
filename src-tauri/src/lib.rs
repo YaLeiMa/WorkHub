@@ -234,14 +234,47 @@ fn migrations() -> Vec<Migration> {
             sql: "ALTER TABLE workflows ADD COLUMN hotkey TEXT;",
             kind: MigrationKind::Up,
         },
+        Migration {
+            version: 16,
+            description: "create_memes_table",
+            // 表情包只存元数据与小缩略图，原图落在应用数据目录的 memes/ 下（见 commands::meme_save）
+            sql: "
+            CREATE TABLE IF NOT EXISTS memes (
+                id TEXT PRIMARY KEY,
+                title TEXT NOT NULL,
+                tags TEXT,
+                kind TEXT NOT NULL,
+                width INTEGER NOT NULL DEFAULT 0,
+                height INTEGER NOT NULL DEFAULT 0,
+                bytes INTEGER NOT NULL DEFAULT 0,
+                sha256 TEXT,
+                original_path TEXT NOT NULL,
+                thumb TEXT,
+                source_url TEXT,
+                use_count INTEGER NOT NULL DEFAULT 0,
+                last_used_at INTEGER NOT NULL DEFAULT 0,
+                is_favorite INTEGER NOT NULL DEFAULT 0,
+                created_at INTEGER NOT NULL,
+                updated_at INTEGER NOT NULL
+            );
+            CREATE INDEX IF NOT EXISTS idx_memes_use ON memes(use_count DESC, last_used_at DESC);
+            CREATE INDEX IF NOT EXISTS idx_memes_sha ON memes(sha256);
+            ",
+            kind: MigrationKind::Up,
+        },
     ]
+}
+
+/// 本构建 `migrations()` 里最高的迁移版本号。启动维护用它识别「被更新的构建升级过的库」。
+fn known_migration_versions() -> Vec<i64> {
+    migrations().iter().map(|m| m.version as i64).collect()
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     startup_log::install_panic_hook();
     startup_log::write("main() entry");
-    db_maintenance::prepare_database();
+    db_maintenance::prepare_database(&known_migration_versions());
     startup_log::write("WorkHub run() begin");
 
     let app = match tauri::Builder::default()
@@ -281,6 +314,11 @@ pub fn run() {
             commands::write_text_file,
             commands::read_text_file,
             commands::read_image_file,
+            commands::meme_save,
+            commands::meme_import_file,
+            commands::meme_delete,
+            commands::meme_open_dir,
+            commands::meme_copy_image_to_clipboard,
             git_status::git_repo_status,
             git_status::git_repo_branches,
             shell_command::run_shell_command,

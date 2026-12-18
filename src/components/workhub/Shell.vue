@@ -14,6 +14,7 @@ import SnippetsPage from "@/pages/SnippetsPage.vue";
 import SnippetDetailPage from "@/pages/SnippetDetailPage.vue";
 import FavoritesPage from "@/pages/FavoritesPage.vue";
 import ClipboardPage from "@/pages/ClipboardPage.vue";
+import MemesPage from "@/pages/MemesPage.vue";
 import AppsPage from "@/pages/AppsPage.vue";
 import ToolsPage from "@/pages/ToolsPage.vue";
 import WorkflowsPage from "@/pages/WorkflowsPage.vue";
@@ -33,7 +34,7 @@ import {
   stopShellRunsPolling,
 } from "@/lib/workhub/shellRuns";
 
-type IconName = "home" | "project" | "snippet" | "star" | "link" | "settings" | "clipboard" | "app" | "tool" | "command";
+type IconName = "home" | "project" | "snippet" | "star" | "link" | "settings" | "clipboard" | "app" | "tool" | "command" | "image";
 
 interface NavItem {
   to: string;
@@ -58,8 +59,9 @@ const NAV = computed<NavItem[]>(() => [
   { to: "/apps", label: t("nav.apps"), hotkey: "Ctrl+5", icon: "app" },
   { to: "/tools", label: t("nav.tools"), hotkey: "Ctrl+6", icon: "tool" },
   { to: "/clipboard", label: t("nav.clipboard"), hotkey: "Ctrl+7", icon: "clipboard" },
-  { to: "/workflows", label: t("nav.workflows"), hotkey: "Ctrl+8", icon: "command" },
-  { to: "/settings", label: t("nav.settings"), hotkey: "Ctrl+9", icon: "settings" },
+  { to: "/memes", label: t("nav.memes"), hotkey: "Ctrl+8", icon: "image" },
+  { to: "/workflows", label: t("nav.workflows"), hotkey: "Ctrl+9", icon: "command" },
+  { to: "/settings", label: t("nav.settings"), hotkey: "Ctrl+0", icon: "settings" },
 ]);
 
 const NAV_TINT: Partial<Record<IconName, string>> = {
@@ -70,6 +72,7 @@ const NAV_TINT: Partial<Record<IconName, string>> = {
   link: "#3370FF",
   app: "#7C3AED",
   clipboard: "#646A73",
+  image: "#D99100",
   tool: "#2BA471",
   command: "#2BA471",
 };
@@ -117,6 +120,12 @@ const dataError = ref("");
 const appVersion = ref("");
 const isDesktop = inTauri();
 
+// sqlx 的版本错配报错：库里登记着本构建不认识的迁移（库被更新的构建升级过）。
+// 这不是数据库损坏，而是当前构建落后于库，提示要说明白并给出可用操作。
+const dataErrorIsMigration = computed(() =>
+  /was previously applied but is missing in the resolved migrations/i.test(dataError.value),
+);
+
 const footerVersion = computed(() =>
   appVersion.value ? t("app.footerVersion", { version: appVersion.value }) : "WorkHub",
 );
@@ -125,7 +134,7 @@ const footerVersion = computed(() =>
 function onWindowKey(e: KeyboardEvent) {
   const mod = e.ctrlKey || e.metaKey;
   if (mod && !e.shiftKey && !e.altKey) {
-    const idx = ["1", "2", "3", "4", "5", "6", "7", "8", "9"].indexOf(e.key);
+    const idx = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"].indexOf(e.key);
     if (idx >= 0) {
       e.preventDefault();
       onNavClick(NAV.value[idx].to);
@@ -180,6 +189,28 @@ function flushDatabase() {
   void import("@tauri-apps/api/core").then(({ invoke }) => invoke("db_checkpoint"));
 }
 
+// 启动自举：加载数据 → 设置 → 桌面偏好 → 订阅；失败留给错误态页面，
+// 「重新加载」按钮复用同一条链路（db.ts 已保证失败的 getDb() 不会被永久缓存）。
+async function startBootstrap() {
+  dataError.value = "";
+  // 重试时先解绑上一次可能已经建立的订阅，避免重复注册
+  unbindAllowShell?.();
+  unbindWorkflowHotkeys?.();
+  unbindAllowShell = undefined;
+  unbindWorkflowHotkeys = undefined;
+  try {
+    await initWorkhubData();
+    await loadSettings();
+    await applyDesktopPreferences();
+    unbindAllowShell = await bindAllowShellSync();
+    unbindWorkflowHotkeys = await bindWorkflowHotkeyRunner();
+    dataReady.value = true;
+    void refreshAppUpdateStatus();
+  } catch (e) {
+    dataError.value = e instanceof Error ? e.message : String(e);
+  }
+}
+
 onMounted(() => {
   initTheme();
   if (inTauri()) {
@@ -188,19 +219,7 @@ onMounted(() => {
   void getAppVersion().then((v) => {
     appVersion.value = v;
   });
-  void (async () => {
-    try {
-      await initWorkhubData();
-      await loadSettings();
-      await applyDesktopPreferences();
-      unbindAllowShell = await bindAllowShellSync();
-      unbindWorkflowHotkeys = await bindWorkflowHotkeyRunner();
-      dataReady.value = true;
-      void refreshAppUpdateStatus();
-    } catch (e) {
-      dataError.value = e instanceof Error ? e.message : String(e);
-    }
-  })();
+  void startBootstrap();
   void bindGlobalTauriEvents();
   window.addEventListener("keydown", onWindowKey);
   // 全局轮询后台命令：侧边栏角标 + 工作流页列表共用同一份数据
@@ -327,9 +346,25 @@ onUnmounted(() => {
             class="py-12"
           >
             <EmptyState
-              :title="t('app.dataLoadFailed')"
-              :description="t('app.dataLoadFailedDesc', { error: dataError })"
-            />
+              :title="
+                dataErrorIsMigration ? t('app.dbNewerTitle') : t('app.dataLoadFailed')
+              "
+              :description="
+                dataErrorIsMigration
+                  ? t('app.dbNewerDesc', { error: dataError })
+                  : t('app.dataLoadFailedDesc', { error: dataError })
+              "
+            >
+              <template #action>
+                <button
+                  type="button"
+                  class="rounded-lg border border-border bg-surface px-4 py-2 text-caption text-text transition-colors hover:border-primary/50"
+                  @click="startBootstrap()"
+                >
+                  {{ t("app.retryLoad") }}
+                </button>
+              </template>
+            </EmptyState>
           </div>
           <div
             v-else-if="!dataReady"
@@ -353,6 +388,7 @@ onUnmounted(() => {
             <AppsPage v-else-if="currentPath === '/apps'" />
             <ToolsPage v-else-if="currentPath === '/tools'" />
             <ClipboardPage v-else-if="currentPath === '/clipboard'" />
+            <MemesPage v-else-if="currentPath === '/memes'" />
             <WorkflowsPage v-else-if="currentPath === '/workflows'" />
             <WorkflowDetailPage
               v-else-if="currentPath === '/workflows/new' || workflowDetailId"

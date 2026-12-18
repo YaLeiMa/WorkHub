@@ -17,7 +17,11 @@ export async function getDb(): Promise<Database | null> {
     dbPromise = (async () => {
       const mod = await import("@tauri-apps/plugin-sql");
       return mod.default.load("sqlite:workhub.db");
-    })();
+    })().catch((e) => {
+      // 失败不缓存：允许上层重试（例如启动自愈 / 重新加载后再次尝试）
+      dbPromise = null;
+      throw e;
+    });
   }
   return dbPromise;
 }

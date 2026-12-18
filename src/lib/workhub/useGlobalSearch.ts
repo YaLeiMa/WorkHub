@@ -4,6 +4,12 @@ import { projectsStore } from "./projectsStore";
 import { snippetsStore } from "./snippetsStore";
 import { favoritesStore } from "./favoritesStore";
 import { clipboardStore, sortClipboardEntries } from "./clipboardStore";
+import {
+  copyMemeToClipboard,
+  memeSearchText,
+  memesStore,
+  sortMemes,
+} from "./memesStore";
 import { recentStore } from "./recentStore";
 import { settingsStore } from "./settingsStore";
 import {
@@ -17,6 +23,7 @@ import { matchesSearch, projectMatchesSearch, sortSearchRows } from "./utils";
 import { navigate } from "./nav";
 import { copyText, launchApp, openFile, openProject, openUrl } from "./actions";
 import { t } from "@/i18n";
+import { toast } from "./toast";
 import {
   SEARCH_GROUP_FAVORITES,
   SEARCH_GROUP_SNIPPETS,
@@ -62,6 +69,8 @@ export interface SearchRow {
   swatchHex?: string;
   /** 符号/Emoji 预览 */
   glyph?: string;
+  /** 表情包缩略图（data URL），优先于 swatch/glyph 渲染 */
+  thumbSrc?: string;
   recentAt?: number;
   group?: SearchGroup;
   action: () => void | boolean | Promise<void | boolean>;
@@ -91,10 +100,20 @@ export function buildGlobalSearchHits(
   scope: SearchGroupKey | null = null,
 ): SearchRow[] {
   const browseClipboard = scope === "clipboard" && !kw;
+  const browseMemes = scope === "meme" && !kw;
   const browseTools = scope === "tool" && !kw;
   const browseWorkflows = scope === "workflow" && !kw;
   const browseGitBranch = scope === "gitBranch" && !kw;
-  if (!kw && !browseClipboard && !browseTools && !browseWorkflows && !browseGitBranch) return [];
+  if (
+    !kw &&
+    !browseClipboard &&
+    !browseMemes &&
+    !browseTools &&
+    !browseWorkflows &&
+    !browseGitBranch
+  ) {
+    return [];
+  }
 
   const out: SearchRow[] = [];
   const match = (s: string) => matchesSearch(s, kw);
@@ -530,6 +549,39 @@ export function buildGlobalSearchHits(
           }),
       }));
     out.push(...clipHits);
+  }
+
+  if (wantsGroup("meme", scope)) {
+    const memeHits = sortMemes(
+      memesStore.list.filter((m) => browseMemes || !kw || match(memeSearchText(m))),
+    )
+      .slice(0, scope === "meme" ? 20 : LIST_GROUP_LIMIT)
+      .map((m) => {
+        /** 直接写系统剪贴板（位图），网页/聊天窗口里 Ctrl+V 就能用 */
+        const copyMeme = async () => {
+          try {
+            await copyMemeToClipboard(m);
+            toast.success(t("memes.copied"));
+          } catch {
+            toast.error(t("memes.copyFailed"));
+          }
+        };
+        return {
+          group: "meme" as SearchGroup,
+          id: `meme-${m.id}`,
+          kind: "meme" as ItemKind,
+          title: m.title || t("memes.untitled"),
+          thumbSrc: m.thumb,
+          tags: m.tags,
+          updatedAt: m.updatedAt,
+          favorite: m.favorite,
+          /** 回车 = 只复制（悬浮窗随后自动隐藏），Ctrl+Enter 才跳去表情包页 */
+          action: () => copyMeme(),
+          copy: () => copyMeme(),
+          navigate: () => navigate("/memes"),
+        };
+      });
+    out.push(...memeHits);
   }
 
   return sortSearchRows(out, kw, {

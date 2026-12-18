@@ -31,7 +31,8 @@ const waitingForKeyword = computed(
   () =>
     !!props.searchScope &&
     !props.debounced.trim() &&
-    props.searchScope !== "clipboard",
+    props.searchScope !== "clipboard" &&
+    props.searchScope !== "meme",
 );
 </script>
 
@@ -73,6 +74,7 @@ const waitingForKeyword = computed(
             :tags="row.tags"
             :swatch-hex="row.swatchHex"
             :glyph="row.glyph"
+            :thumb-src="row.thumbSrc"
             :meta="compact ? undefined : relTime(row.updatedAt)"
             :selected="displayIndex === sel"
             @select="emit('update:sel', displayIndex)"

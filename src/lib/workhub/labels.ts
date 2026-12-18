@@ -13,6 +13,7 @@ export type SearchGroupKey =
   | "app"
   | "tool"
   | "workflow"
+  | "meme"
   | "gitBranch";
 
 export const SEARCH_GROUP_SNIPPETS: SearchGroupKey = "snippet";
